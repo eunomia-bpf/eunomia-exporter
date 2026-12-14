@@ -1,7 +1,7 @@
 use anyhow::Result;
 use opentelemetry::{global, metrics::Counter, KeyValue};
 use serde_json::Value;
-use std::{marker::PhantomData, sync::Arc};
+use std::sync::Arc;
 use tokio::task::JoinHandle;
 
 use crate::{
@@ -10,15 +10,14 @@ use crate::{
     state::AppState,
 };
 
-struct BPFEventHandler<'a> {
+struct BPFEventHandler {
     counters: Vec<Counter<u64>>,
     config: MetricsConfig,
-    marker: PhantomData<&'a ()>,
 }
 
-impl<'a> HandleBPFEvent for BPFEventHandler<'a> {
+impl HandleBPFEvent for BPFEventHandler {
     fn on_event(&self, event: &BPFEvent) {
-        let v = serde_json::from_str(event.messgae);
+        let v = serde_json::from_str(event.message);
         if v.is_err() {
             return;
         }
@@ -49,8 +48,8 @@ impl<'a> HandleBPFEvent for BPFEventHandler<'a> {
     }
 }
 
-impl<'a> BPFEventHandler<'a> {
-    pub fn new(config: MetricsConfig) -> Result<BPFEventHandler<'a>> {
+impl BPFEventHandler {
+    pub fn new(config: MetricsConfig) -> Result<BPFEventHandler> {
         let meter = global::meter("ex.com/eunomia");
         let mut counters = Vec::new();
         for counter in &config.counters {
@@ -60,28 +59,21 @@ impl<'a> BPFEventHandler<'a> {
                 .init();
             counters.push(counter);
         }
-        Ok(BPFEventHandler {
-            counters,
-            config,
-            marker: PhantomData,
-        })
+        Ok(BPFEventHandler { counters, config })
     }
 }
 
 /// used for recording state for a BPFProgram
-pub struct BPFProgramState<'a> {
+pub struct BPFProgramState {
     name: String,
-    program: Arc<BPFProgram<'a>>,
-    _event_handler: Arc<BPFEventHandler<'a>>,
+    program: Arc<BPFProgram>,
+    _event_handler: Arc<BPFEventHandler>,
     _join_handler: JoinHandle<Result<()>>,
 }
 
-impl<'a> BPFProgramState<'a> {
+impl BPFProgramState {
     /// create a new BPFProgramState in a separate routine and wait for output
-    pub fn run_and_wait(
-        config: &ProgramConfig,
-        state: Arc<AppState>,
-    ) -> Result<BPFProgramState<'a>> {
+    pub fn run_and_wait(config: &ProgramConfig, state: Arc<AppState>) -> Result<BPFProgramState> {
         let mut program = BPFProgram::create_ebpf_program(config.ebpf_data.clone())?;
         let event_handler = Arc::new(BPFEventHandler::new(config.metrics.clone())?);
         program.register_handler(Arc::downgrade(&event_handler));
