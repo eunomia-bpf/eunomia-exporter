@@ -7,7 +7,6 @@ mod server;
 mod state;
 
 extern crate lazy_static;
-extern crate link_cplusplus;
 use clap::Parser;
 use config::ExporterConfig;
 

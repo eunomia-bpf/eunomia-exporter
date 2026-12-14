@@ -12,13 +12,13 @@ use crate::{
 /// a mutex wrapper for BPFProgram manager
 /// use for interacting with BPFProgram
 #[derive(Clone)]
-pub struct BPFManagerGuard<'a> {
-    guard: Arc<Mutex<BPFProgramManager<'a>>>,
+pub struct BPFManagerGuard {
+    guard: Arc<Mutex<BPFProgramManager>>,
 }
 
-impl<'a> BPFManagerGuard<'a> {
+impl BPFManagerGuard {
     /// create a new BPFManager
-    pub fn new(config: &ExporterConfig, state: Arc<AppState>) -> Result<BPFManagerGuard<'a>> {
+    pub fn new(config: &ExporterConfig, state: Arc<AppState>) -> Result<BPFManagerGuard> {
         let mut program_manager = BPFProgramManager::new();
         program_manager.start_programs_for_exporter(config, state)?;
         Ok(BPFManagerGuard {
@@ -51,19 +51,19 @@ pub struct BPFListItem {
     name: String,
 }
 
-struct BPFProgramManager<'a> {
-    states: HashMap<u32, BPFProgramState<'a>>,
+struct BPFProgramManager {
+    states: HashMap<u32, BPFProgramState>,
     id: u32,
 }
 
-impl<'a> BPFProgramManager<'a> {
-    pub fn new() -> BPFProgramManager<'a> {
+impl BPFProgramManager {
+    pub fn new() -> BPFProgramManager {
         BPFProgramManager {
             states: HashMap::new(),
             id: 0,
         }
     }
-    fn insert_bpf_prog(&mut self, prog: BPFProgramState<'a>) -> u32 {
+    fn insert_bpf_prog(&mut self, prog: BPFProgramState) -> u32 {
         self.states.insert(self.id, prog);
         let id = self.id;
         self.id += 1;

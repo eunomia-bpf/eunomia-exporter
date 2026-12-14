@@ -19,7 +19,7 @@ use crate::{
 
 async fn api_post_start(
     req: Request<Body>,
-    program_manager: BPFManagerGuard<'_>,
+    program_manager: BPFManagerGuard,
     state: Arc<AppState>,
 ) -> Result<Response<Body>> {
     let whole_body = hyper::body::aggregate(req).await?;
@@ -45,7 +45,7 @@ async fn api_post_start(
 
 async fn api_post_stop(
     req: Request<Body>,
-    program_manager: BPFManagerGuard<'_>,
+    program_manager: BPFManagerGuard,
 ) -> Result<Response<Body>> {
     let whole_body = hyper::body::aggregate(req).await?;
     let data: Value = serde_json::from_reader(whole_body.reader())?;
@@ -71,7 +71,7 @@ async fn serve_req(
     _cx: Context,
     req: Request<Body>,
     state: Arc<AppState>,
-    program_manager: BPFManagerGuard<'_>,
+    program_manager: BPFManagerGuard,
 ) -> Result<Response<Body>> {
     println!("Receiving request at path {}", req.uri());
 
